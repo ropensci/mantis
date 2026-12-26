@@ -68,10 +68,56 @@ test_that("validate_params_type() checks file params are scalar", {
 })
 
 test_that("validate_params_type() checks file params are not allowed to be empty", {
-  expect_error(testfn_params_type(file = NULL))
-  expect_error(testfn_params_type(file = ""))
-  expect_error(testfn_params_type(file = NA))
-  expect_error(testfn_params_type(file = character(0)))
+  expect_error(testfn_params_type(file = NULL), class = "invalid_param_type")
+  expect_error(testfn_params_type(file = ""), class = "invalid_param_type")
+  expect_error(testfn_params_type(file = NA), class = "invalid_param_type")
+  expect_error(
+    testfn_params_type(file = character(0)),
+    class = "invalid_param_type"
+  )
+  expect_error(testfn_params_type(file = 123), class = "invalid_param_type")
+})
+
+test_that("validate_params_type() separates directory and filename errors for file params", {
+  dir_err <- expect_error(
+    testfn_params_type(file = file.path("fakedir", "filename.html")),
+    class = "invalid_param_type"
+  )
+  expect_match(dir_err$message, "existing directory", fixed = TRUE)
+  expect_no_match(dir_err$message, "Filename", fixed = TRUE)
+
+  name_err <- expect_error(
+    testfn_params_type(file = file.path(test_path(), "bad.name.html")),
+    class = "invalid_param_type"
+  )
+  expect_match(
+    name_err$message,
+    "Filename should only contain",
+    fixed = TRUE
+  )
+  expect_no_match(name_err$message, "existing directory", fixed = TRUE)
+
+  ext_err <- expect_error(
+    testfn_params_type(file = "filename.css"),
+    class = "invalid_param_type"
+  )
+  expect_match(
+    ext_err$message,
+    "Filename should only contain",
+    fixed = TRUE
+  )
+  expect_no_match(ext_err$message, "existing directory", fixed = TRUE)
+
+  both_err <- expect_error(
+    testfn_params_type(file = file.path("fakedir", "bad.name.html")),
+    class = "invalid_param_type"
+  )
+  expect_match(both_err$message, "existing directory", fixed = TRUE)
+  expect_match(
+    both_err$message,
+    "Filename should only contain",
+    fixed = TRUE
+  )
 })
 
 test_that("validate_params_type() checks file name of file params includes valid extension", {

@@ -129,19 +129,9 @@ validate_param_byname <- function(
       error_message = "Expected a data frame",
       error_contents_max_length = 100
     ),
-    "file" = validate_param(
+    "file" = validate_file_param(
       param_name = param_name,
-      param_value = param_value,
-      allow_null = FALSE,
-      expect_scalar = TRUE,
-      validation_function = function(x) {
-        nchar(x) > 0 &&
-          dir.exists(dirname(x)) &&
-          tools::file_ext(x) %in% c("html", "htm") &&
-          !grepl("[^a-zA-Z0-9_-]", tools::file_path_sans_ext(basename(x)))
-      },
-      error_message = "Expected a single path to an existing directory, filename should only contain alphanumeric, '-', and '_' characters, and include extension '.html'",
-      error_contents_max_length = 255
+      param_value = param_value
     ),
     "inputspec" = validate_param(
       param_name = param_name,
@@ -530,6 +520,75 @@ validate_param <- function(
       )
     )
   }
+}
+
+
+# -----------------------------------------------------------------------------
+#' Validate file parameter into separate directory and filename errors
+#'
+#' Checks that `param_value` is a single non-empty character string first, then
+#' validates the directory and filename separately so each failure reports its
+#' own error message.
+#'
+#' @param param_name name of the parameter
+#' @param param_value object passed into the parameter
+#'
+#' @return character
+#' @noRd
+validate_file_param <- function(
+  param_name,
+  param_value
+) {
+  err_type <- validate_param(
+    param_name = param_name,
+    param_value = param_value,
+    allow_null = FALSE,
+    expect_scalar = TRUE,
+    validation_function = function(x) {
+      is.character(x) && length(x) == 1 && !is.na(x) && nchar(x) > 0
+    },
+    error_message = "Expected a single non-empty character string",
+    error_contents_max_length = 255
+  )
+  if (length(err_type) > 0) {
+    return(err_type)
+  }
+
+  checks <- list(
+    list(
+      validation_function = function(x) dir.exists(dirname(x)),
+      error_message = "Expected a path to an existing directory"
+    ),
+    list(
+      validation_function = function(x) {
+        tools::file_ext(x) %in%
+          c("html", "htm") &&
+          !grepl("[^a-zA-Z0-9_-]", tools::file_path_sans_ext(basename(x)))
+      },
+      error_message = paste(
+        "Filename should only contain alphanumeric, '-', and '_' characters,",
+        "and include extension '.html'"
+      )
+    )
+  )
+
+  err_validation <- character()
+  for (check in checks) {
+    err_validation <- append(
+      err_validation,
+      validate_param(
+        param_name = param_name,
+        param_value = param_value,
+        allow_null = FALSE,
+        expect_scalar = TRUE,
+        validation_function = check$validation_function,
+        error_message = check$error_message,
+        error_contents_max_length = 255
+      )
+    )
+  }
+
+  err_validation
 }
 
 

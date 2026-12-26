@@ -2,6 +2,7 @@
 
 ## Bug fixes and minor improvements
 
+* Split `file` parameter validation errors into separate directory and filename messages (#29)
 * Hex logo now appears on reports, adding dependency to `xfun`
 
 
